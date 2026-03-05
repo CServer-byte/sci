@@ -24,7 +24,7 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-        body { height: 100vh; overflow: hidden; background: var(--bg-color); display: flex; flex-direction: column; }
+        body { height: 100vh; overflow: hidden; background: var(--bg-color); display: flex; flex-direction: column;     overscroll-behavior: none; touch-action: none;}
 
         /* --- Exam Mode States --- */
         body.exam-mode .top-status-bar { display: flex; background: var(--exam-header); color: white; height: 28px; justify-content: center; align-items: center; font-size: 13px; font-weight: 500; }
@@ -168,7 +168,7 @@ body.exam-mode .sidebar {
                 <div class="slot">
                     <div class="slot-input-row">
                         <span class="slot-num">1)</span>
-                        <div class="input-field" contenteditable="true" onkeydown="handleEnter(event, this)"></div>
+                        <div class="input-field" contenteditable="true" inputmode="none" onkeydown="handleEnter(event, this)"></div>
                     </div>
                     <div class="result-display"></div>
                 </div>
@@ -257,7 +257,7 @@ body.exam-mode .sidebar {
             <strong>End Time</strong>
             <div id="out-end">--:--:--</div>
 
-            <button class="exit-confirm-btn" onclick="closeExamMode()">Exit</button>
+            <button class="exit-confirm-btn" onclick="closeExamMode()" style="margin-top: 20px;margin-bottom: 20px;">Exit</button>
         </div>
     </div>
 </div>
