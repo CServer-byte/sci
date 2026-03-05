@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="GeoGebra Sci">
@@ -32,6 +32,27 @@
         body.exam-mode .nav-item { color: rgba(255,255,255,0.7); }
         body.exam-mode .nav-item.active { color: white; }
         body:not(.exam-mode) .top-status-bar { display: none; }
+        /* --- Optimierter Exam Mode Header --- */
+body.exam-mode .top-status-bar { 
+    display: flex; 
+    background: var(--exam-header); 
+    color: white; 
+    /* Nutzt die Safe-Area des iPhones/iPads + Eigenhöhe */
+    height: calc(env(safe-area-inset-top) + 30px); 
+    padding-top: env(safe-area-inset-top); 
+    justify-content: center; 
+    align-items: center; 
+    font-size: 13px; 
+    font-weight: 500;
+    position: relative;
+    z-index: 1001; /* Damit es immer ganz oben bleibt */
+}
+
+/* Sidebar muss im Exam Mode ebenfalls bis ganz nach oben gehen */
+body.exam-mode .sidebar {
+    padding-top: calc(env(safe-area-inset-top) + 15px);
+    background-color: var(--exam-green);
+}
 
         /* --- Layout --- */
         .app-shell { display: flex; flex: 1; overflow: hidden; position: relative; }
