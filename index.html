@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GeoGebra Sci">
+
+    <meta name="theme-color" content="#4a58d6">
+
+    <link rel="apple-touch-icon" href="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/fb/7b/eb/fb7bebb4-59f1-2951-478f-8d88b5f11c33/Placeholder.mill/200x200bb-75.webp">
+    <title>Sci Calc</title>
+    <style>
+        :root {
+            --bg-color: #f3f3f6;
+            --sidebar-bg: #ffffff;
+            --keyboard-bg: #f4f3f8;
+            --tab-active-bg: #a698f0;
+            --blue-accent: #4a58d6;
+            --exam-green: #00897b;
+            --exam-header: #004d40;
+            --text-main: #201a40;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { height: 100vh; overflow: hidden; background: var(--bg-color); display: flex; flex-direction: column; }
+
+        /* --- Exam Mode States --- */
+        body.exam-mode .top-status-bar { display: flex; background: var(--exam-header); color: white; height: 28px; justify-content: center; align-items: center; font-size: 13px; font-weight: 500; }
+        body.exam-mode .sidebar { background-color: var(--exam-green); color: white; }
+        body.exam-mode .nav-item { color: rgba(255,255,255,0.7); }
+        body.exam-mode .nav-item.active { color: white; }
+        body:not(.exam-mode) .top-status-bar { display: none; }
+
+        /* --- Layout --- */
+        .app-shell { display: flex; flex: 1; overflow: hidden; position: relative; }
+        
+        .sidebar-drawer {
+            position: absolute; left: -300px; top: 0; width: 280px; height: 100%;
+            background: white; z-index: 100; box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column;
+        }
+        .sidebar-drawer.open { left: 0; }
+        .drawer-header { padding: 25px 20px; font-size: 16px; color: #666; border-bottom: 1px solid #eee; }
+        .drawer-item { padding: 12px 20px; display: flex; align-items: center; cursor: pointer; color: #333; font-size: 14px; }
+        .drawer-item:hover { background: #f0f0f5; }
+        .drawer-item svg { margin-right: 20px; width: 22px; height: 22px; fill: #555; }
+
+        .sidebar { width: 70px; border-right: 1px solid #ddd; display: flex; flex-direction: column; align-items: center; padding-top: 15px; z-index: 10; background: white; }
+        .hamburger { cursor: pointer; margin-bottom: 30px; font-size: 24px; color: #555; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; margin-bottom: 25px; cursor: pointer; color: #888; transition: 0.2s; }
+        .nav-item.active { color: var(--blue-accent); }
+        .nav-item span { font-size: 10px; margin-top: 4px; font-weight: 500; }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; }
+        .top-bar { height: 50px; display: flex; justify-content: flex-end; align-items: center; padding: 0 20px; background: white; }
+
+        /* --- Workspace --- */
+        .workspace { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; position: relative; }
+        .calc-sheet { background: white; width: 100%; max-width: 850px; border-radius: 8px; border: 1px solid #e0e0e0; min-height: 100%; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+        .slot { border-bottom: 1px solid #f0f0f0; padding: 12px 20px; display: flex; flex-direction: column; }
+        .slot-input-row { display: flex; align-items: flex-start; }
+        .slot-num { width: 35px; color: #999; font-size: 14px; margin-top: 4px; }
+        .input-field { flex: 1; outline: none; font-size: 19px; min-height: 28px; color: #333; caret-color: var(--blue-accent); }
+        .result-display { margin-left: 35px; margin-top: 6px; color: var(--blue-accent); font-weight: 500; font-size: 18px; }
+
+        /* --- Dashed Box Style (Icons) --- */
+        .box { display: inline-block; width: 14px; height: 14px; border: 1.5px dotted #555; vertical-align: middle; margin: 0 2px; }
+        .box-s { width: 8px; height: 8px; border-width: 1.4px; border-style: dotted;}
+
+        /* --- Keyboard --- */
+        .keyboard-area { background: var(--keyboard-bg); padding: 12px 15px; border-top: 1px solid #ddd; }
+        .tabs { display: flex; gap: 25px; margin-bottom: 12px; padding-left: 10px; }
+        .tab { font-size: 15px; color: #666; cursor: pointer; padding: 6px 14px; border-radius: 20px; font-weight: 500; }
+        .tab.active { background: var(--tab-active-bg); color: var(--text-main); }
+        
+        .keypad-container { display: flex; gap: 12px; max-width: 1100px; margin: 0 auto; width: 100%; }
+        .grid { display: grid; gap: 6px; flex: 1; }
+        .math-grid { grid-template-columns: repeat(4, 1fr); flex: 0.7; }
+        .num-grid { grid-template-columns: repeat(5, 1fr); flex: 1; }
+        
+        .btn { 
+            background: white; border: none; border-radius: 6px; height: 44px; cursor: pointer; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-size: 17px; color: #111;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .btn:active { background: #eee; }
+        .btn.gray { background: #d4d4db; }
+        .btn.enter { background: #d4d4db; font-size: 20px; }
+
+        /* --- Popup --- */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .popup { background: white; border-radius: 24px; width: 360px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
+        .popup-header { background: var(--exam-green); color: white; padding: 22px; text-align: left; }
+        .popup-body { padding: 25px; text-align: left; }
+        .popup-body strong { display: block; font-size: 11px; color: #888; margin-top: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .popup-body div { font-size: 16px; color: #222; margin-top: 2px; }
+        .exit-confirm-btn { background: #5c54a4; color: white; border: none; padding: 10px 28px; border-radius: 25px; cursor: pointer; float: right; margin-top: 10px; font-weight: 500; }
+
+        .footer-logo { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); opacity: 0.4; font-size: 13px; display: flex; align-items: center; gap: 8px; pointer-events: none; color: #444;}
+    </style>
+</head>
+<body>
+
+<div class="top-status-bar">
+    <span id="exam-timer">00:00</span>
+</div>
+
+<div class="app-shell">
+    <div class="sidebar-drawer" id="drawer">
+        <div class="drawer-header">GeoGebra Scientific Calculator</div>
+        <div class="drawer-item" onclick="location.reload()">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg> Clear All
+        </div>
+        <div class="drawer-item" onclick="toggleExamMode()">
+            <svg viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2h-12z"/></svg> <span id="exam-text">Exam Mode</span>
+        </div>
+        <div style="border-top: 1px solid #eee; margin: 8px 0;"></div>
+        <div class="drawer-item">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.3-.06.61-.06.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58z"/></svg> Settings
+        </div>
+        <div class="drawer-item">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg> Help & Feedback
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="hamburger" onclick="toggleDrawer()">≡</div>
+        <div class="nav-item active">
+            <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H7v-2h4v2zm0-4H7v-2h4v2zm0-4H7V7h4v2zm6 8h-4v-2h4v2zm0-4h-4v-2h4v2zm0-4h-4V7h4v2z"/></svg>
+            <span>Algebra</span>
+        </div>
+        <div class="nav-item">
+            <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M3 3v18h18V3H3zm16 16H5V5h14v14zM7 7h4v4H7zm6 0h4v4h-4zm-6 6h4v4H7zm6 0h4v4h-4z"/></svg>
+            <span>Table</span>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#333"><path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.52c.04-.3.07-.64.07-.98 0-.34-.03-.68-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.3-.07.64-.07.98 0 .34.03.68.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65z"/></svg>
+        </div>
+
+        <div class="workspace">
+            <div class="calc-sheet" id="sheet">
+                <div class="slot">
+                    <div class="slot-input-row">
+                        <span class="slot-num">1)</span>
+                        <div class="input-field" contenteditable="true" onkeydown="handleEnter(event, this)"></div>
+                    </div>
+                    <div class="result-display"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="keyboard-area">
+            <div class="tabs">
+                <div class="tab active">123</div>
+                <div class="tab">f(x)</div>
+                <div class="tab">ABC</div>
+            </div>
+
+            <div class="keypad-container">
+                <div class="grid math-grid">
+                    <button class="btn" onclick="addChar('^2')"><span class="box"></span>²</button>
+                    <button class="btn" onclick="addChar('^')"><span class="box"></span><sup class="box-s" style="margin-bottom: 17px;"></sup></button>
+                    <button class="btn" onclick="addChar('^-1')"><span class="box"></span>⁻¹</button>
+                    <button class="btn" onclick="addChar('sqrt(')">√<span class="box"></span></button>
+
+                    <button class="btn" onclick="addChar('sin(')">sin</button>
+                    <button class="btn" onclick="addChar('cos(')">cos</button>
+                    <button class="btn" onclick="addChar('tan(')">tan</button>
+                    <button class="btn" onclick="addChar('π')">π</button>
+
+                    <button class="btn" onclick="addChar('ln(')">ln</button>
+                    <button class="btn" onclick="addChar('log10(')">log<sub>10</sub></button>
+                    <button class="btn" onclick="addChar('/')"><div style="display:flex; flex-direction:column; align-items:center;"><span class="box-s"></span><div style="width:12px; height:1px; background:#555; margin:1px 0;"></div><span class="box-s"></span></div></button>
+                    <button class="btn" onclick="addChar('/')"><span class="box-s"></span><div style="display:flex; flex-direction:column; align-items:center;"><span class="box-s"></span><div style="width:12px; height:1px; background:#555; margin:1px 0;"></div><span class="box-s"></span></div></button>
+                    <!-- <button class="btn" style="display:grid; grid-template-columns:1fr 1fr; gap:2px;"><span class="box-s"></span><span class="box-s"></span><span class="box-s"></span><span class="box-s"></span></button> -->
+
+                    <button class="btn gray" onclick="addChar('ans')">ans</button>
+                    <button class="btn" onclick="addChar(',')">,</button>
+                    <button class="btn" onclick="addChar('(')">(</button>
+                    <button class="btn" onclick="addChar(')')">)</button>
+                </div>
+
+                <div class="grid num-grid">
+                    <button class="btn" onclick="addChar('7')">7</button>
+                    <button class="btn" onclick="addChar('8')">8</button>
+                    <button class="btn" onclick="addChar('9')">9</button>
+                    <button class="btn" onclick="addChar('*')">×</button>
+                    <button class="btn" onclick="addChar('/')">÷</button>
+
+                    <button class="btn" onclick="addChar('4')">4</button>
+                    <button class="btn" onclick="addChar('5')">5</button>
+                    <button class="btn" onclick="addChar('6')">6</button>
+                    <button class="btn" onclick="addChar('+')">+</button>
+                    <button class="btn" onclick="addChar('-')">-</button>
+
+                    <button class="btn" onclick="addChar('1')">1</button>
+                    <button class="btn" onclick="addChar('2')">2</button>
+                    <button class="btn" onclick="addChar('3')">3</button>
+                    <button class="btn"><span class="box"></span></button>
+                    <button class="btn gray" onclick="deleteLast()">⌫</button>
+
+                    <button class="btn" onclick="addChar('0')">0</button>
+                    <button class="btn" onclick="addChar('.')">.</button>
+                    <button class="btn gray">‹</button>
+                    <button class="btn gray">›</button>
+                    <button class="btn enter" onclick="calculateCurrent()">↵</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="overlay" id="exam-overlay">
+    <div class="popup">
+        <div class="popup-header">
+            <div style="font-size: 13px; opacity: 0.9;">GeoGebra Scientific Calculator</div>
+            <div style="font-weight: bold; margin-top:4px; font-size: 18px;">Exam Mode: OK</div>
+        </div>
+        <div class="popup-body">
+            <p style="font-size: 14.5px; margin-bottom: 5px; color: #333;">Show this screen to your teacher</p>
+            
+            <strong>Duration</strong>
+            <div id="out-duration">00:00</div>
+            
+            <strong>Date</strong>
+            <div id="out-date">5 March 2026</div>
+            
+            <strong>Start Time</strong>
+            <div id="out-start">--:--:--</div>
+            
+            <strong>End Time</strong>
+            <div id="out-end">--:--:--</div>
+
+            <button class="exit-confirm-btn" onclick="closeExamMode()">Exit</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let examStartTime = null;
+    let examTimerInterval = null;
+    let slotCount = 1;
+    let lastResult = 0;
+
+    function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
+
+    function handleEnter(e, el) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            calculateCurrent();
+        }
+    }
+
+    function calculateCurrent() {
+        const slots = document.querySelectorAll('.slot');
+        const currentSlot = slots[slots.length - 1];
+        const inputField = currentSlot.querySelector('.input-field');
+        const display = currentSlot.querySelector('.result-display');
+        
+        let rawInput = inputField.textContent.trim();
+        if(!rawInput) return;
+
+        try {
+            // Mathe-Parsing Logik
+            let expr = rawInput
+                .replace(/π/g, 'Math.PI')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/sin\(/g, 'Math.sin(')
+                .replace(/cos\(/g, 'Math.cos(')
+                .replace(/tan\(/g, 'Math.tan(')
+                .replace(/ln\(/g, 'Math.log(')
+                .replace(/log10\(/g, 'Math.log10(')
+                .replace(/sqrt\(/g, 'Math.sqrt(')
+                .replace(/\^2/g, '**2')
+                .replace(/\^/g, '**')
+                .replace(/ans/g, lastResult);
+
+            let res = eval(expr);
+            if (res !== undefined) {
+                lastResult = res;
+                display.textContent = "≈ " + (Number.isInteger(res) ? res : res.toFixed(4));
+                createNewSlot();
+            }
+        } catch (e) {
+            display.textContent = "?";
+            createNewSlot();
+        }
+    }
+
+    function createNewSlot() {
+        slotCount++;
+        const sheet = document.getElementById('sheet');
+        const newSlot = document.createElement('div');
+        newSlot.className = 'slot';
+        newSlot.innerHTML = `
+            <div class="slot-input-row">
+                <span class="slot-num">${slotCount})</span>
+                <div class="input-field" contenteditable="true" onkeydown="handleEnter(event, this)"></div>
+            </div>
+            <div class="result-display"></div>
+        `;
+        sheet.appendChild(newSlot);
+        const nextInput = newSlot.querySelector('.input-field');
+        nextInput.focus();
+    }
+
+    function addChar(char) {
+        const fields = document.querySelectorAll('.input-field');
+        const activeField = fields[fields.length - 1];
+        activeField.textContent += char;
+        // Cursor ans Ende setzen
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(activeField);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+    }
+
+    function deleteLast() {
+        const fields = document.querySelectorAll('.input-field');
+        const activeField = fields[fields.length - 1];
+        activeField.textContent = activeField.textContent.slice(0, -1);
+    }
+
+    function toggleExamMode() {
+        const isExam = document.body.classList.contains('exam-mode');
+        const btnText = document.getElementById('exam-text');
+        
+        if (!isExam) {
+            document.body.classList.add('exam-mode');
+            btnText.innerText = "Exit exam mode";
+            examStartTime = new Date();
+            startTimer();
+            toggleDrawer();
+        } else {
+            showExitPopup();
+        }
+    }
+
+    function startTimer() {
+        examTimerInterval = setInterval(() => {
+            const now = new Date();
+            const diff = Math.floor((now - examStartTime) / 1000);
+            const m = String(Math.floor(diff / 60)).padStart(2, '0');
+            const s = String(diff % 60).padStart(2, '0');
+            document.getElementById('exam-timer').innerText = `${m}:${s}`;
+        }, 1000);
+    }
+
+    function showExitPopup() {
+        const now = new Date();
+        const diff = Math.floor((now - examStartTime) / 1000);
+        const m = String(Math.floor(diff / 60)).padStart(2, '0');
+        const s = String(diff % 60).padStart(2, '0');
+
+        document.getElementById('out-duration').innerText = `${m}:${s}`;
+        document.getElementById('out-date').innerText = "5 March 2026"; // Fix wie im Bild
+        document.getElementById('out-start').innerText = examStartTime.toLocaleTimeString('de-DE');
+        document.getElementById('out-end').innerText = now.toLocaleTimeString('de-DE');
+        
+        document.getElementById('exam-overlay').style.display = 'flex';
+    }
+
+    function closeExamMode() {
+        document.getElementById('exam-overlay').style.display = 'none';
+        document.body.classList.remove('exam-mode');
+        document.getElementById('exam-text').innerText = "Exam Mode";
+        clearInterval(examTimerInterval);
+        document.getElementById('exam-timer').innerText = "00:00";
+        toggleDrawer();
+    }
+</script>
+
+</body>
+</html>
